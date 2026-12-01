@@ -113,8 +113,11 @@ def choose_h_rule(docs, min_rate=0.9):
     return best
 
 
-def dialect_sentences(doc, h_rule=None):
-    """방언 라벨링 json 하나 → 문장 단위 dict 리스트. h_rule이 None이면 h_count는 NaN."""
+def dialect_sentences(doc, h_rule=None, unknown_birth_year=None):
+    """방언 라벨링 json 하나 → 문장 단위 dict 리스트. h_rule이 None이면 h_count는 NaN.
+
+    birthYear가 없거나 unknown_birth_year(미기재 대신 들어간 값)이면 age=NaN, age_known=False.
+    """
     spk = speakers(doc)
     by_id = {s.get("speakerId"): s for s in spk}
     provinces = {s.get("residenceProvince") for s in spk}
@@ -134,16 +137,19 @@ def dialect_sentences(doc, h_rule=None):
         # 문장 speakerId로 화자를 찾고, 못 찾으면 1인 파일일 때만 그 화자로 (잘못 붙이는 것보다 비우는 게 낫다)
         who = by_id.get(s.get("speakerId")) or (spk[0] if len(spk) == 1 else {})
         try:
-            age = year - int(who.get("birthYear"))
+            birth = int(who.get("birthYear"))
         except (TypeError, ValueError):
-            age = NAN
+            birth = None
+        age_known = birth is not None and birth != unknown_birth_year
         rows.append({
             "region": who.get("residenceProvince") or (next(iter(provinces)) if len(provinces) == 1 else None),
             "file": file,
             "sentence_id": sid,
             "speaker_id": s.get("speakerId") or who.get("speakerId"),
             "gender": who.get("gender"),
-            "age": age,
+            "birth_year": birth,
+            "age": year - birth if age_known else NAN,
+            "age_known": age_known,
             "start": start,
             "end": end,
             "duration": end - start,
@@ -231,7 +237,10 @@ if __name__ == "__main__":
     assert r1["file"] == "DGS0001" and r1["speaker_id"] == "B" and r1["age"] == 61 and r1["gender"] == "남"
     assert r1["emotion_tag"] == "neutral" and r1["stt"] == "밥 뭇나" and r1["h_count"] == 1
     assert r1["f0_count"] == 3 and abs(r1["f0_mean"] - 150) < 1e-9 and r1["f0_range_st"] > 0
-    assert r2["speaker_id"] is None and r2["region"] == "gs" and r2["age"] != r2["age"]  # NaN
+    assert r1["age_known"] and r1["birth_year"] == 1960
+    assert r2["speaker_id"] is None and r2["region"] == "gs" and r2["age"] != r2["age"] and not r2["age_known"]
+    u1 = dialect_sentences(doc, rule, unknown_birth_year=1960)[0]  # 미기재값 → 나이 모름
+    assert u1["age"] != u1["age"] and not u1["age_known"] and u1["birth_year"] == 1960
     assert r2["emotion_tag"] is None and r2["stt"] == "어" and r2["duration"] == 62.5 and r2["f0_count"] == 0
     assert dialect_sentences(doc)[0]["h_count"] != dialect_sentences(doc)[0]["h_count"]  # 규칙 없으면 NaN
     assert choose_h_rule([doc]) == ("dialect", " ", 0)
