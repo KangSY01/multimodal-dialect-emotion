@@ -30,3 +30,6 @@ venv/
 
 # 서빙용 분류기 (04에서 Drive mmdl/models/ → 여기로 복사)
 serving/models/
+
+# 데모 예시 음성 (AI Hub 발화 포함 가능 → 커밋 금지, Docker 이미지에는 포함)
+serving/examples/

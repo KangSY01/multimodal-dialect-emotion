@@ -4,7 +4,9 @@ Windows PowerShell + Docker Desktop(내장 Kubernetes, context `docker-desktop`)
 
 | 엔드포인트 | 설명 |
 |---|---|
-| `GET /` | 데모 페이지: 음성 업로드 → 음성 단독 vs 멀티모달 7감정 막대, 모달 가중치, F0 범위 |
+| `GET /` | 발표용 데모 페이지 (`serving/static/`): 예시 버튼·드래그 앤 드롭 → 음성만 vs 음성+내용 7감정 비교, 억양 변화폭 게이지, 모달 가중치 |
+| `GET /examples` | `serving/examples/*.wav` 이름 목록 (예시 버튼) |
+| `GET /examples/{name}` | 예시 wav 파일 |
 | `GET /health` | 모델 로딩이 끝나면 200 (로딩 중엔 응답 없음 또는 503) |
 | `POST /predict` | multipart `audio`(wav/mp3/m4a, 30초·20MB 이하), 선택 `text`. text가 없으면 STT(faster-whisper small) 결과 사용 |
 
@@ -26,6 +28,7 @@ Windows PowerShell + Docker Desktop(내장 Kubernetes, context `docker-desktop`)
 - `serving/models/`에 `audio_only.pt/.json`, `attention.pt/.json` (04 노트북 결과, Drive `mmdl/models/`). git에는 올리지 않아요
 - Docker Desktop → Settings → Resources에서 메모리 **8GB 이상** 권장 (WSL2 백엔드면 `%UserProfile%\.wslconfig`의 `memory`)
 - 모든 명령은 **레포 루트**에서 실행해요
+- 데모 예시: `serving/examples/`에 wav를 넣으면 파일 이름(확장자 빼고 `_`는 공백)이 버튼이 돼요. 예: `경상_화남오인.wav` → "경상 화남오인". AI Hub 데이터라 git에는 올리지 않고(`.gitignore`) Docker 이미지에만 들어가요. 바꾼 뒤엔 아래 build → `rollout restart`
 
 ## 1. Docker로 실행
 
@@ -34,7 +37,9 @@ docker build -f serving/Dockerfile -t mmde-serving:latest .   # 처음엔 인코
 docker run --rm -p 8000:8000 mmde-serving:latest              # "Application startup complete"가 뜰 때까지 1~2분
 ```
 
-브라우저에서 http://localhost:8000 을 열어 음성 파일을 올려 보세요. 명령으로 확인하려면:
+브라우저에서 http://localhost:8000 을 열고 예시 버튼을 누르거나 음성 파일을 끌어다 놓으세요. 고른 음성은 바로 재생되고, 듣는 동안 분석해요. 발표·녹화 때는 **F11(전체 화면)**로 1280x720 안에 결과가 다 들어와요 ([demo_screenshot.png](demo_screenshot.png)).
+
+코드·페이지·예시만 바꿨다면 재빌드는 마지막 `COPY` 층만 다시 만들어 몇 초면 끝나요 (인코더·whisper 층은 캐시). 명령으로 확인하려면:
 
 ```powershell
 Invoke-RestMethod http://localhost:8000/health

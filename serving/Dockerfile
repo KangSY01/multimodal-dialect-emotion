@@ -20,9 +20,9 @@ AutoModel.from_pretrained(e['audio_model']); AutoModel.from_pretrained(e['text_m
 AutoTokenizer.from_pretrained(e['text_model']); WhisperModel('small', device='cpu', compute_type='int8')"
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 
+# 앱 레이어: 여기부터만 자주 바뀜 → 코드·페이지·예시만 고쳐 재빌드하면 위 무거운 층은 캐시 사용
 COPY src/ src/
-COPY serving/app.py serving/
-COPY serving/models/ serving/models/
+COPY serving/ serving/
 
 EXPOSE 8000
 CMD ["uvicorn", "serving.app:app", "--host", "0.0.0.0", "--port", "8000"]

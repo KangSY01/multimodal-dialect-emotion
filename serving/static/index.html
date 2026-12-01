@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>억양 때문에 화난 사람이 되지 않도록</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>억양 때문에 화난 사람이 되지 않도록</h1>
+  <p>음성만 듣는 감정 모델과 말 내용까지 함께 보는 모델이 같은 발화를 어떻게 판단하는지 비교해요.</p>
+</header>
+
+<main class="layout">
+  <aside class="side" aria-label="음성 선택">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".wav,.mp3,.m4a,audio/*">
+      <strong>음성 파일을 끌어다 놓기</strong>
+      <span>또는 눌러서 선택 (wav, mp3, m4a, 30초 이하)</span>
+    </label>
+
+    <section>
+      <h2>예시 음성</h2>
+      <div class="examples" id="examples"><p class="muted">불러오는 중…</p></div>
+    </section>
+
+    <div class="now">
+      <p class="source" id="source">선택한 음성 없음</p>
+      <audio id="player" controls preload="auto"></audio>
+    </div>
+
+    <details class="adv">
+      <summary>고급 옵션: 문장 직접 입력</summary>
+      <textarea id="text" rows="2" placeholder="비우면 음성 인식 결과를 써요"></textarea>
+      <button type="button" id="run" disabled>이 문장으로 다시 분석</button>
+    </details>
+
+    <ol class="steps" id="steps" aria-label="처리 단계">
+      <li data-step="stt"><span class="n">1</span><span class="nm">음성 인식</span><span class="t"></span></li>
+      <li data-step="feat"><span class="n">2</span><span class="nm">특징 추출</span><span class="t"></span></li>
+      <li data-step="clf"><span class="n">3</span><span class="nm">감정 분류</span><span class="t"></span></li>
+    </ol>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </aside>
+
+  <section class="stage" id="stage" aria-live="polite">
+    <p class="busy-msg" id="busyMsg" hidden></p>
+
+    <div class="intro" id="intro">
+      <p class="lead">일반 화자로 학습한 음성 감정 모델은 감정 없이 말한 중·노년층 방언 발화의 약 1/3을 ‘화남’으로 잘못 알아들어요.</p>
+      <p>원인은 지역보다 억양의 높낮이 폭(F0 범위)이에요. 말 내용(음성 인식 문장)을 함께 보면 이 오인식이 크게 줄어요.</p>
+      <p class="muted">왼쪽에서 예시를 누르거나 음성 파일을 끌어다 놓으면 두 판단을 나란히 보여줘요.</p>
+    </div>
+
+    <div class="result" id="result" hidden>
+      <p class="headline">
+        <span class="hl"><span class="hl-k">음성만</span><span class="hl-v" id="hlA"></span></span>
+        <span class="hl-arrow" aria-hidden="true">→</span>
+        <span class="hl"><span class="hl-k">음성+내용</span><span class="hl-v" id="hlM"></span></span>
+        <span class="hl-note" id="hlNote"></span>
+      </p>
+
+      <div class="compare">
+        <article class="card">
+          <h2>음성만 들었을 때 <small>audio_only</small></h2>
+          <p class="pick" id="topA"></p>
+          <ul class="bars" id="barsA"></ul>
+        </article>
+        <article class="card">
+          <h2>말 내용까지 함께 <small>멀티모달 attention</small></h2>
+          <p class="pick" id="topM"></p>
+          <ul class="bars" id="barsM"></ul>
+        </article>
+      </div>
+
+      <div class="info">
+        <section class="panel">
+          <h3 id="saidK">인식된 문장</h3>
+          <p class="said" id="said"></p>
+        </section>
+        <section class="panel">
+          <p class="f0-text" id="f0Text"></p>
+          <div class="gauge" id="gauge">
+            <div class="g-track"><span style="flex:25">약한 편</span><span style="flex:50">보통</span><span style="flex:25">센 편</span></div>
+            <div class="g-mark" id="gMark"><span id="gVal"></span></div>
+            <div class="g-ticks" aria-hidden="true"><span>2.7</span><span>10.1</span><span>13.4</span><span>17.3</span><span>32.2</span></div>
+          </div>
+          <p class="note">평가셋 분포 기준(반음). 넓을수록 음성만으로는 화남으로 오인하기 쉬워요.</p>
+        </section>
+        <section class="panel">
+          <p class="w-text" id="wText"></p>
+          <div class="wbar"><div class="w-a" id="wA"></div><div class="w-t" id="wT"></div></div>
+          <p class="w-legend"><span><i class="sw w-a"></i>음성 <b id="wAv"></b></span><span><i class="sw w-t"></i>말 내용 <b id="wTv"></b></span></p>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -60,3 +60,19 @@ def test_predict_uses_given_text(client):
 def test_predict_rejects_bad_audio(client):
     assert client.post("/predict", files={"audio": ("a.wav", b"not audio", "audio/wav")}).status_code == 400
     assert client.post("/predict", files={"audio": ("a.wav", sine_wav(31), "audio/wav")}).status_code == 413
+
+
+def test_demo_page_and_examples(client, monkeypatch, tmp_path):
+    assert "억양 때문에" in client.get("/").text
+    assert client.get("/static/app.js").status_code == 200
+    (tmp_path / "b.wav").write_bytes(sine_wav())
+    (tmp_path / "a.wav").write_bytes(sine_wav())
+    (tmp_path / "note.txt").write_text("x")
+    monkeypatch.setattr(srv, "EXAMPLE_DIR", tmp_path)
+    assert client.get("/examples").json() == ["a.wav", "b.wav"]
+    r = client.get("/examples/a.wav")
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav" and r.content == sine_wav()
+    assert client.get("/examples/note.txt").status_code == 404
+    assert client.get("/examples/..%2Fapp.py").status_code == 404
+    monkeypatch.setattr(srv, "EXAMPLE_DIR", tmp_path / "none")
+    assert client.get("/examples").json() == []
