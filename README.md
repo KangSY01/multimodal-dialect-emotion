@@ -17,20 +17,20 @@
 ```
 notebooks/        Colab 노트북
   00_download.ipynb   Drive의 원본 zip → Colab 로컬 압축 해제 (CPU 런타임)
-  01_explore.ipynb    감정 csv / 방언 json 탐색, 그래프 저장
   02_preprocess.ipynb 방언 문장 표·평가셋·감정 데이터 분할 (CPU 런타임)
-src/              노트북 공용 파이썬 모듈 (data.py: csv·json 로딩, 전처리 함수)
+  03_embed.ipynb      고정 인코더(XLS-R·KLUE-RoBERTa) 임베딩 추출 → npz (T4 GPU)
+src/              노트북 공용 파이썬 모듈 (data.py: 로딩·전처리, embed.py: 임베딩 추출)
 serving/          로컬 서빙 (FastAPI app.py, Dockerfile, k8s.yaml)
 reports/figures/  탐색·실험 그래프
 ```
 
 ## Colab 실행 순서
 
-1. 이 저장소를 Google Drive에 clone
+1. 저장소는 각 노트북 맨 위 준비 셀이 Colab 로컬 `/content/repo`에 clone(있으면 pull)합니다. 데이터·결과는 Drive에 둡니다
    ```
-   /content/drive/MyDrive/mmdl/multimodal-dialect-emotion   ← 저장소
-   /content/drive/MyDrive/mmdl/data/raw                     ← 원본 zip (저장소 밖)
-   /content/drive/MyDrive/mmdl/processed                    ← 전처리 결과 (저장소 밖)
+   /content/drive/MyDrive/mmdl/data/raw         ← 원본 zip
+   /content/drive/MyDrive/mmdl/processed        ← 전처리 결과 (emb/ = 임베딩)
+   /content/drive/MyDrive/mmdl/figures          ← 그래프
    ```
 2. AI Hub 웹사이트에서 세 데이터셋 이용 신청·승인 후 파일 다운로드
 3. 압축을 풀지 말고 zip 그대로 Drive raw 폴더에 업로드
@@ -40,7 +40,8 @@ reports/figures/  탐색·실험 그래프
    raw/emotion/     emotion.zip, emotion.csv
    ```
 4. `notebooks/00_download.ipynb` — **CPU 런타임**. Colab 로컬(`/content/data`)에 압축 해제. 로컬은 세션이 끝나면 지워지므로 세션마다 다시 실행
-5. `notebooks/02_preprocess.ipynb` — **CPU 런타임**. `dialect_all.csv`, `eval_set.csv`, `emotion_meta.csv`, 평가셋 문장 wav(`segments/`)를 processed 폴더에 저장. 첫 실행 후 `emotion_tag` 출력을 보고 설정 셀의 `NEUTRAL_TAG`를 맞춤
+5. `notebooks/02_preprocess.ipynb` — **CPU 런타임**. `dialect_all.csv`, `eval_matched.csv`(메인)·`eval_full.csv`(보조), `emotion_meta.csv`, 평가셋 문장 wav(`segments/`)를 processed 폴더에 저장
+6. `notebooks/03_embed.ipynb` — **T4 GPU 런타임**. 감정 데이터·평가셋 임베딩을 `processed/emb/*.npz`로 저장 (끊기면 다시 실행, 2000개 청크 단위로 이어서)
 
 (선택 사항) 웹 대신 AI Hub API(aihubshell)로 받으려면 00 노트북 맨 아래 섹션을 사용하세요.
 

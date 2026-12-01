@@ -5,6 +5,7 @@ data/
 *.tar
 *.part*
 *.npy
+*.npz
 
 # 모델 가중치
 *.pt
