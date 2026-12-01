@@ -84,6 +84,18 @@ def predict(model, audio, text, device, batch_size=1024):
     return torch.cat(ps).numpy(), (torch.cat(ws).numpy() if ws else None)
 
 
+def seed_summary(P):
+    """시드별 확률 P (S, N, C) → (다수결 예측 (N,), 최대 확률 (N,), 엔트로피 (N,) nat).
+
+    다수결이 동률이면 시드 평균 확률이 큰 클래스. 최대 확률·엔트로피는 시드마다 구해 평균
+    (개별 모델의 확신도. 시드 평균 확률로 구하면 앙상블이라 덜 확신하는 쪽으로 치우침).
+    """
+    votes = (P.argmax(-1)[..., None] == np.arange(P.shape[-1])).sum(0)  # (N, C)
+    pred = np.where(votes == votes.max(1, keepdims=True), P.mean(0), -1).argmax(1)
+    entropy = -(P * np.log(np.clip(P, 1e-12, None))).sum(-1).mean(0)
+    return pred, P.max(-1).mean(0), entropy
+
+
 def train_model(mode, train, val, n_classes, seed, device, lr=1e-3, weight_decay=1e-2, batch_size=256,
                 max_epochs=50, patience=5, **model_kw):
     """train/val = (audio, text, y) 텐서. 가중 CE로 학습, val macro-F1이 patience 에폭 동안 안 오르면 멈추고
@@ -177,6 +189,16 @@ if __name__ == "__main__":
     assert p.shape == (200, 3) and w.shape == (200, 2)
 
     assert np.allclose(class_weights(np.array([0, 0, 0, 1]), 3), [4 / 9, 4 / 3, 0])
+
+    # seed_summary: 다수결(2:1), 동률(1:1:1)이면 평균 확률 큰 쪽, 균등 확률 엔트로피 = ln C
+    P = np.array([[[0.6, 0.3, 0.1], [0.5, 0.4, 0.1]],
+                  [[0.2, 0.7, 0.1], [0.1, 0.2, 0.7]],
+                  [[0.5, 0.4, 0.1], [1 / 3, 1 / 3, 1 / 3]]])  # (시드 3, 문장 2, 클래스 3)
+    pred, mx, ent = seed_summary(P)
+    assert pred.tolist() == [0, 2]  # 문장 1: 0이 2표 / 문장 2: 0·2·0 → 0이 2표
+    pred, _, _ = seed_summary(P[:, 1:][[0, 1]])  # 문장 2를 시드 0·1만: 0 vs 2 동률 → 평균 확률 (0.3, 0.3, 0.4) → 2
+    assert pred.tolist() == [2]
+    assert np.isclose(mx[0], (0.6 + 0.7 + 0.5) / 3) and np.isclose(seed_summary(np.full((1, 1, 7), 1 / 7))[2][0], np.log(7))
     yv = np.array([0, 1, 1, 0])
     pa, pt = np.eye(2)[[0, 0, 1, 0]], np.eye(2)[[1, 0, 0, 1]]  # 음성은 3/4, 텍스트는 0/4 정답
     assert best_late_alpha(pa, pt, yv)[0] > 0.5

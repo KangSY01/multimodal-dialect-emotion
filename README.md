@@ -21,6 +21,7 @@ notebooks/        Colab 노트북
   03_embed.ipynb      고정 인코더(XLS-R·KLUE-RoBERTa) 임베딩 추출 → npz (T4 GPU)
   04_train_eval.ipynb 분류기 5종 학습, 감정 test·방언 오인식(지역 격차·억양) 분석 (GPU 있으면 사용)
   05_robustness.ipynb F0 범위 효과의 강건성 (길이·성별·지역·내용 통제 회귀, 길이 층화) (CPU)
+  06_extra_analysis.ipynb 보고서용 추가 분석 (7감정 예측 분포·화남 오인식 이동·과신·클래스별 F1·층 가중치) (CPU)
 src/              노트북 공용 파이썬 모듈 (data.py: 로딩·전처리, embed.py: 임베딩 추출, models.py: 분류기·학습·부트스트랩)
 serving/          로컬 서빙 (FastAPI app.py, Dockerfile, k8s.yaml, README.md)
 tests/            서빙 API 테스트 (pytest)
@@ -47,8 +48,9 @@ reports/figures/  탐색·실험 그래프
 4. `notebooks/00_download.ipynb` — **CPU 런타임**. Colab 로컬(`/content/data`)에 압축 해제. 로컬은 세션이 끝나면 지워지므로 세션마다 다시 실행
 5. `notebooks/02_preprocess.ipynb` — **CPU 런타임**. `dialect_all.csv`, `eval_matched.csv`(메인)·`eval_full.csv`(보조), `emotion_meta.csv`, 평가셋 문장 wav(`segments/`)를 processed 폴더에 저장
 6. `notebooks/03_embed.ipynb` — **T4 GPU 런타임**. 감정 데이터·평가셋 임베딩을 `processed/emb/*.npz`로 저장 (끊기면 다시 실행, 2000개 청크 단위로 이어서)
-7. `notebooks/04_train_eval.ipynb` — GPU 권장. 분류기 학습, 결과표(`results/`)·그림(`figures/`)·서빙용 가중치(`models/`), 문장 단위 예측표(`results/dialect_sentence_preds.csv`) 저장
+7. `notebooks/04_train_eval.ipynb` — GPU 권장. 분류기 학습, 결과표(`results/`)·그림(`figures/`)·서빙용 가중치(`models/`), 문장 단위 예측표(`results/dialect_sentence_preds.csv`, 7감정 확률 포함)·클래스별 F1·test 확신도·층 가중치 저장
 8. `notebooks/05_robustness.ipynb` — **CPU 런타임**. 04의 문장 예측표로 회귀·층화 분석, `results/robustness_*.csv`·`figures/robustness_*.png`와 결론 후보 문장 출력
+9. `notebooks/06_extra_analysis.ipynb` — **CPU 런타임**. 04의 결과표(7감정 확률·test 확신도·클래스별 F1·층 가중치)로 추가 분석, `results/extra_*.csv`·`figures/extra_*.png`와 결론 후보 문장 출력
 
 (선택 사항) 웹 대신 AI Hub API(aihubshell)로 받으려면 00 노트북 맨 아래 섹션을 사용하세요.
 
