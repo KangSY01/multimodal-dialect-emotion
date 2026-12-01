@@ -157,16 +157,20 @@ function animate(node, prop, value) {
   requestAnimationFrame(() => { node.style[prop] = value; });
 }
 
-function renderBars(id, probs) {
-  const best = top1(probs);
-  const fills = [];
-  $(id).replaceChildren(...Object.keys(probs).map(l => {
-    const li = el('li', [l === 'angry' && 'angry', l === best && 'is-top'].filter(Boolean).join(' '));
-    const tr = el('span', 'tr');
-    const fill = el('span', 'fill');
+// 감정마다 한 줄: [음성만 막대(왼쪽으로)] [값] [감정] [값] [말 내용까지 막대(오른쪽으로)]
+function renderFly(A, M) {
+  const bestA = top1(A), bestM = top1(M), fills = [];
+  const track = (p, side, best) => {
+    const tr = el('span', 'tr tr-' + side), fill = el('span', 'fill' + (best ? ' best' : ''));
     tr.append(fill);
-    fills.push([fill, probs[l]]);
-    li.append(el('span', 'lab', ko(l)), tr, el('span', 'v', pct(probs[l]) + '%'));
+    fills.push([fill, p]);
+    return tr;
+  };
+  const val = (p, side, best) => el('span', `v v-${side}` + (best ? ' best' : ''), pct(p) + '%');
+  $('fly').replaceChildren(...Object.keys(A).map(l => {
+    const li = el('li', l === 'angry' ? 'angry' : '');
+    li.append(track(A[l], 'a', l === bestA), val(A[l], 'a', l === bestA), el('span', 'lab', ko(l)),
+              val(M[l], 'm', l === bestM), track(M[l], 'm', l === bestM));
     return li;
   }));
   fills.forEach(([f, p]) => animate(f, 'width', (100 * p).toFixed(1) + '%'));
@@ -216,16 +220,13 @@ function render(d) {
   $('intro').hidden = true;
   $('result').hidden = false;
 
-  setTop('hlA', A);
-  setTop('hlM', M);
   setTop('topA', A);
   setTop('topM', M);
   // 음성만 화남인데 멀티모달은 아닐 때, 멀티모달의 화남 확률을 함께 보여 준다
   const showAngry = top1(A) === 'angry' && top1(M) !== 'angry';
   $('hlNote').textContent = showAngry ? `(화남 ${pct(M.angry)}%)` : '';
 
-  renderBars('barsA', A);
-  renderBars('barsM', M);
+  renderFly(A, M);
 
   $('saidK').textContent = d.stt_text == null ? '입력한 문장' : '인식된 문장';
   $('said').textContent = d.used_text ? `“${d.used_text}”` : '(알아들은 말이 없어요)';

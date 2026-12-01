@@ -33,3 +33,4 @@ serving/models/
 
 # 데모 예시 음성 (AI Hub 발화 포함 가능 → 커밋 금지, Docker 이미지에는 포함)
 serving/examples/
+serving/screenshots_private/

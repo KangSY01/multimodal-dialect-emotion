@@ -54,32 +54,26 @@
     </div>
 
     <div class="result" id="result" hidden>
-      <p class="headline">
-        <span class="hl"><span class="hl-k">음성만</span><span class="hl-v" id="hlA"></span></span>
-        <span class="hl-arrow" aria-hidden="true">→</span>
-        <span class="hl"><span class="hl-k">음성+내용</span><span class="hl-v" id="hlM"></span></span>
-        <span class="hl-note" id="hlNote"></span>
-      </p>
-
-      <div class="compare">
-        <article class="card">
-          <h2>음성만 들었을 때 <small>audio_only</small></h2>
-          <p class="pick" id="topA"></p>
-          <ul class="bars" id="barsA"></ul>
-        </article>
-        <article class="card">
-          <h2>말 내용까지 함께 <small>멀티모달 attention</small></h2>
-          <p class="pick" id="topM"></p>
-          <ul class="bars" id="barsM"></ul>
-        </article>
+      <!-- 판정 줄(핵심 한 줄 결과)과 감정 막대가 같은 격자: 왼쪽 음성만, 가운데 감정 이름, 오른쪽 말 내용까지 -->
+      <div class="verdict">
+        <div class="vd vd-a">
+          <h2 class="who">음성만 들었을 때 <small>audio_only</small></h2>
+          <p class="big" id="topA"></p>
+        </div>
+        <span class="vd-arrow" aria-hidden="true">→</span>
+        <div class="vd vd-m">
+          <h2 class="who">말 내용까지 함께 <small>멀티모달 attention</small></h2>
+          <p class="big"><span id="topM"></span><span class="vd-note angry" id="hlNote"></span></p>
+        </div>
       </div>
+      <ul class="fly" id="fly" aria-label="감정별 확률. 왼쪽은 음성만, 오른쪽은 말 내용까지 함께"></ul>
 
-      <div class="info">
-        <section class="panel">
+      <div class="facts">
+        <section class="fact">
           <h3 id="saidK">인식된 문장</h3>
           <p class="said" id="said"></p>
         </section>
-        <section class="panel">
+        <section class="fact">
           <p class="f0-text" id="f0Text"></p>
           <div class="gauge" id="gauge">
             <div class="g-track"><span style="flex:25">약한 편</span><span style="flex:50">보통</span><span style="flex:25">센 편</span></div>
@@ -88,7 +82,7 @@
           </div>
           <p class="note">평가셋 분포 기준(반음). 넓을수록 음성만으로는 화남으로 오인하기 쉬워요.</p>
         </section>
-        <section class="panel">
+        <section class="fact">
           <p class="w-text" id="wText"></p>
           <div class="wbar"><div class="w-a" id="wA"></div><div class="w-t" id="wT"></div></div>
           <p class="w-legend"><span><i class="sw w-a"></i>음성 <b id="wAv"></b></span><span><i class="sw w-t"></i>말 내용 <b id="wTv"></b></span></p>
