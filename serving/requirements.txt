@@ -1,0 +1,11 @@
+# torch는 Dockerfile에서 CPU 전용 인덱스로 따로 설치
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+transformers>=4.40
+faster-whisper>=1.0
+librosa>=0.10
+numpy
+pandas
+scikit-learn
+tqdm

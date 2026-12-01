@@ -64,25 +64,27 @@ def run_chunked(fn, inputs, out_dir, chunk_size=2000, tag=""):
 
 
 class AudioEncoder:
-    """wav2vec2 계열: 모든 hidden state(입력 임베딩 + 각 층)의 시간축 평균(패딩 프레임 제외) → (b, 층 수, dim) fp16."""
+    """wav2vec2 계열: 모든 hidden state(입력 임베딩 + 각 층)의 시간축 평균(패딩 프레임 제외) → (b, 층 수, dim) fp16.
 
-    def __init__(self, name, max_sec, batch_size):
+    device="cpu"면 autocast 없이 fp32로 계산 (서빙용)."""
+
+    def __init__(self, name, max_sec, batch_size, device="cuda"):
         import torch
         from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2Model
-        self.torch, self.max_sec, self.batch_size = torch, max_sec, batch_size
+        self.torch, self.max_sec, self.batch_size, self.dev = torch, max_sec, batch_size, torch.device(device)
         # XLS-R 사전학습 설정과 같음: 문장별 정규화, 패딩이 있으므로 attention mask 사용
         self.fe = Wav2Vec2FeatureExtractor(feature_size=1, sampling_rate=SR, padding_value=0.0,
                                            do_normalize=True, return_attention_mask=True)
-        self.model = Wav2Vec2Model.from_pretrained(name).cuda().eval()
+        self.model = Wav2Vec2Model.from_pretrained(name).to(self.dev).eval()
 
     def batch(self, wavs):
         torch = self.torch
         x = self.fe(wavs, sampling_rate=SR, padding=True, return_tensors="pt")
-        with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
-            hs = self.model(x.input_values.cuda(), attention_mask=x.attention_mask.cuda(),
+        with torch.no_grad(), torch.autocast(self.dev.type, dtype=torch.float16, enabled=self.dev.type == "cuda"):
+            hs = self.model(x.input_values.to(self.dev), attention_mask=x.attention_mask.to(self.dev),
                             output_hidden_states=True).hidden_states
-            frames = self.model._get_feat_extract_output_lengths(x.attention_mask.sum(1)).cuda()
-            mask = (torch.arange(hs[0].shape[1], device="cuda")[None] < frames[:, None]).float().unsqueeze(-1)
+            frames = self.model._get_feat_extract_output_lengths(x.attention_mask.sum(1)).to(self.dev)
+            mask = (torch.arange(hs[0].shape[1], device=self.dev)[None] < frames[:, None]).float().unsqueeze(-1)
             # 층마다 fp32로 합산 (fp16 합은 큰 활성값에서 넘칠 수 있음)
             emb = torch.stack([(h.float() * mask).sum(1) for h in hs], 1) / frames[:, None, None]
         return emb.half().cpu().numpy()
@@ -97,17 +99,17 @@ class AudioEncoder:
 class TextEncoder:
     """마지막 층 평균 풀링(패딩 토큰 제외) → (b, dim) fp16."""
 
-    def __init__(self, name, max_length, batch_size):
+    def __init__(self, name, max_length, batch_size, device="cuda"):
         import torch
         from transformers import AutoModel, AutoTokenizer
-        self.torch, self.max_length, self.batch_size = torch, max_length, batch_size
+        self.torch, self.max_length, self.batch_size, self.dev = torch, max_length, batch_size, torch.device(device)
         self.tok = AutoTokenizer.from_pretrained(name)
-        self.model = AutoModel.from_pretrained(name).cuda().eval()
+        self.model = AutoModel.from_pretrained(name).to(self.dev).eval()
 
     def batch(self, texts):
         torch = self.torch
-        x = self.tok(texts, padding=True, truncation=True, max_length=self.max_length, return_tensors="pt").to("cuda")
-        with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
+        x = self.tok(texts, padding=True, truncation=True, max_length=self.max_length, return_tensors="pt").to(self.dev)
+        with torch.no_grad(), torch.autocast(self.dev.type, dtype=torch.float16, enabled=self.dev.type == "cuda"):
             h = self.model(**x).last_hidden_state.float()
         m = x["attention_mask"].unsqueeze(-1).float()
         return ((h * m).sum(1) / m.sum(1)).half().cpu().numpy()

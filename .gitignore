@@ -27,3 +27,6 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# 서빙용 분류기 (04에서 Drive mmdl/models/ → 여기로 복사)
+serving/models/

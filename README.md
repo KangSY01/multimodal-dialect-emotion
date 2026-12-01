@@ -22,7 +22,8 @@ notebooks/        Colab 노트북
   04_train_eval.ipynb 분류기 5종 학습, 감정 test·방언 오인식(지역 격차·억양) 분석 (GPU 있으면 사용)
   05_robustness.ipynb F0 범위 효과의 강건성 (길이·성별·지역·내용 통제 회귀, 길이 층화) (CPU)
 src/              노트북 공용 파이썬 모듈 (data.py: 로딩·전처리, embed.py: 임베딩 추출, models.py: 분류기·학습·부트스트랩)
-serving/          로컬 서빙 (FastAPI app.py, Dockerfile, k8s.yaml)
+serving/          로컬 서빙 (FastAPI app.py, Dockerfile, k8s.yaml, README.md)
+tests/            서빙 API 테스트 (pytest)
 reports/figures/  탐색·실험 그래프
 ```
 
@@ -55,15 +56,15 @@ reports/figures/  탐색·실험 그래프
 
 ## 로컬 서빙
 
-```bash
-pip install -r requirements.txt
-uvicorn app:app --app-dir serving --reload        # http://localhost:8000/health
+FastAPI(STT → 임베딩 → audio_only·attention 분류, 데모 페이지) + Docker + Docker Desktop 내장 Kubernetes. CPU 전용.
 
-docker build -t mmde-serving:dev serving/
-kubectl apply -f serving/k8s.yaml                 # http://localhost:30800/health
+```powershell
+docker build -f serving/Dockerfile -t mmde-serving:latest .
+docker run --rm -p 8000:8000 mmde-serving:latest   # http://localhost:8000
+kubectl apply -f serving/k8s.yaml                  # http://localhost:30800
 ```
 
-아직 `/health`만 있습니다. 예측 엔드포인트는 모델 학습 후 추가합니다.
+자세한 실행·스케일·문제 해결은 [serving/README.md](serving/README.md).
 
 ## 데이터 출처 및 주의
 
