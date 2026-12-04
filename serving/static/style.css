@@ -31,40 +31,49 @@ button, input, textarea { font: inherit; color: inherit; }
 .angry { color: var(--red); }
 [hidden] { display: none !important; }
 
-.top { padding: 16px 28px 8px; }
-.top h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
-.top p { margin-top: 2px; color: var(--slate); }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 12px 28px 8px; }
+.top h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
+.top p { font-size: 16px; color: var(--slate); }
 
 .layout {
   display: grid;
-  grid-template-columns: 290px 1fr;
-  gap: 32px;
-  padding: 8px 28px 16px;
-  align-items: start;
+  gap: 10px;
+  padding: 2px 28px 12px;
 }
 
-/* ---------- 왼쪽: 입력 ---------- */
-.side { display: grid; gap: 14px; }
-.side h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+/* ---------- 위: 입력 막대 ---------- */
+.bar {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 270px 230px;
+  gap: 18px;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--sheet);
+  border-radius: 12px;
+}
+.bar > * + * { border-left: 1px solid var(--mist); padding-left: 18px; }
+.bar h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
 .drop {
   position: relative;
   display: grid;
   gap: 2px;
-  padding: 14px 16px;
+  padding: 10px 12px;
   text-align: center;
-  background: var(--sheet);
+  background: var(--paper);
   border: 2px dashed var(--line);
   border-radius: 12px;
   cursor: pointer;
 }
-.drop span { color: var(--slate); font-size: 16px; }
+.drop strong { font-size: 16px; }
+.drop span { color: var(--slate); font-size: 14px; }
 .drop.over { border-color: var(--ink); background: var(--mist); }
 .drop:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
-.examples { display: flex; flex-wrap: wrap; gap: 8px; max-height: 136px; overflow: auto; }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; max-height: 76px; overflow: auto; }
 .ex {
-  padding: 6px 14px;
+  padding: 4px 12px;
+  font-size: 16px;
   background: var(--sheet);
   border: 1.5px solid var(--ink);
   border-radius: 999px;
@@ -74,20 +83,27 @@ button, input, textarea { font: inherit; color: inherit; }
 .ex:disabled { cursor: wait; }
 
 .now { display: grid; gap: 6px; }
-.source { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-audio { width: 100%; height: 40px; }
+.source { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+audio { width: 100%; height: 34px; }
 
+/* 고급 옵션은 summary 아래에 떠서 열림 → 결과 영역을 밀지 않음 */
+.adv { position: relative; font-size: 16px; }
 .adv summary { cursor: pointer; color: var(--slate); }
-.adv[open] { display: grid; gap: 8px; }
+.adv-panel {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 2;
+  width: 340px; display: grid; gap: 8px; padding: 12px;
+  background: var(--sheet); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(20, 32, 43, .18);
+}
 .adv textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; background: var(--sheet); }
 .adv button { justify-self: start; padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--sheet); cursor: pointer; }
 .adv button:disabled { opacity: .45; cursor: default; }
 
-.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.steps li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; color: var(--slate); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 16px; }
+.steps li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 10px; color: var(--slate); }
 .steps .n {
   display: grid; place-items: center;
-  width: 28px; height: 28px;
+  width: 24px; height: 24px;
   border: 1.5px solid var(--line); border-radius: 50%;
   font: 600 16px var(--num);
 }
@@ -100,8 +116,8 @@ audio { width: 100%; height: 40px; }
 .status:empty { display: none; }
 .status.err { color: var(--red); font-weight: 700; }
 
-/* ---------- 오른쪽: 결과 ---------- */
-.stage { position: relative; min-height: 400px; }
+/* ---------- 아래: 결과 ---------- */
+.stage { position: relative; min-height: 400px; width: 100%; max-width: 1180px; margin: 0 auto; }
 .stage.busy .intro { visibility: hidden; }
 .stage.busy .result { opacity: .2; transition: opacity .2s; }
 .busy-msg {
@@ -115,7 +131,7 @@ audio { width: 100%; height: 40px; }
 .intro .lead { font-size: 34px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
 .intro .muted { font-size: 20px; }
 
-.result { display: grid; gap: 10px; }
+.result { display: grid; gap: 6px; }
 
 /* 판정 줄: 이 화면에서 가장 큰 글자 */
 .verdict { display: grid; grid-template-columns: var(--cols); align-items: end; }
@@ -125,7 +141,7 @@ audio { width: 100%; height: 40px; }
 .who { font-size: 19px; font-weight: 700; }
 .who small { font: 16px var(--num); color: var(--slate); margin-left: 4px; }
 .big {
-  font: 600 60px/1.05 var(--num);
+  font: 600 54px/1.05 var(--num);
   letter-spacing: -0.02em;
   white-space: nowrap;
   margin-top: 2px;
@@ -138,7 +154,7 @@ audio { width: 100%; height: 40px; }
   display: grid; gap: 3px;
   border-top: 2px solid var(--ink);
 }
-.fly li { display: grid; grid-template-columns: var(--cols); align-items: center; height: 36px; }
+.fly li { display: grid; grid-template-columns: var(--cols); align-items: center; height: 30px; }
 .fly .lab { text-align: center; font-size: 20px; }
 .fly .v { font: 20px var(--num); padding-inline: 8px; }
 .fly .v-a { text-align: right; }
@@ -155,7 +171,7 @@ audio { width: 100%; height: 40px; }
 /* 보조 정보: 한 띠에 세 칸 */
 .facts {
   display: grid; grid-template-columns: 1fr 1.3fr 1fr;
-  margin-top: 6px; padding: 14px 4px;
+  margin-top: 6px; padding: 12px 4px;
   background: var(--sheet); border-radius: 12px;
 }
 .fact { padding: 0 18px; display: grid; gap: 8px; align-content: start; }
@@ -206,7 +222,8 @@ audio { width: 100%; height: 40px; }
 
 /* 좁은 화면: 한 줄로 쌓기 */
 @media (max-width: 960px) {
-  .layout, .facts { grid-template-columns: 1fr; }
+  .bar, .facts { grid-template-columns: 1fr; }
+  .bar > * + * { border-left: 0; padding-left: 0; }
   .top, .layout { padding-inline: 16px; }
   .fact + .fact { border-left: 0; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
   .big { font-size: 40px; }

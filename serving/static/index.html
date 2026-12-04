@@ -13,36 +13,39 @@
 </header>
 
 <main class="layout">
-  <aside class="side" aria-label="음성 선택">
+  <section class="bar" aria-label="음성 선택">
     <label class="drop" id="drop">
       <input type="file" id="file" accept=".wav,.mp3,.m4a,audio/*">
-      <strong>음성 파일을 끌어다 놓기</strong>
-      <span>또는 눌러서 선택 (wav, mp3, m4a, 30초 이하)</span>
+      <strong>음성 파일 끌어다 놓기</strong>
+      <span>또는 눌러서 선택 · 30초 이하</span>
     </label>
 
-    <section>
+    <div class="bar-ex">
       <h2>예시 음성</h2>
       <div class="examples" id="examples"><p class="muted">불러오는 중…</p></div>
-    </section>
+    </div>
 
     <div class="now">
       <p class="source" id="source">선택한 음성 없음</p>
       <audio id="player" controls preload="auto"></audio>
+      <details class="adv">
+        <summary>고급 옵션: 문장 직접 입력</summary>
+        <div class="adv-panel">
+          <textarea id="text" rows="2" placeholder="비우면 음성 인식 결과를 써요"></textarea>
+          <button type="button" id="run" disabled>이 문장으로 다시 분석</button>
+        </div>
+      </details>
     </div>
 
-    <details class="adv">
-      <summary>고급 옵션: 문장 직접 입력</summary>
-      <textarea id="text" rows="2" placeholder="비우면 음성 인식 결과를 써요"></textarea>
-      <button type="button" id="run" disabled>이 문장으로 다시 분석</button>
-    </details>
-
-    <ol class="steps" id="steps" aria-label="처리 단계">
-      <li data-step="stt"><span class="n">1</span><span class="nm">음성 인식</span><span class="t"></span></li>
-      <li data-step="feat"><span class="n">2</span><span class="nm">특징 추출</span><span class="t"></span></li>
-      <li data-step="clf"><span class="n">3</span><span class="nm">감정 분류</span><span class="t"></span></li>
-    </ol>
-    <p class="status" id="status" role="status" aria-live="polite"></p>
-  </aside>
+    <div class="prog">
+      <ol class="steps" id="steps" aria-label="처리 단계">
+        <li data-step="stt"><span class="n">1</span><span class="nm">음성 인식</span><span class="t"></span></li>
+        <li data-step="feat"><span class="n">2</span><span class="nm">특징 추출</span><span class="t"></span></li>
+        <li data-step="clf"><span class="n">3</span><span class="nm">감정 분류</span><span class="t"></span></li>
+      </ol>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
 
   <section class="stage" id="stage" aria-live="polite">
     <p class="busy-msg" id="busyMsg" hidden></p>
@@ -50,7 +53,7 @@
     <div class="intro" id="intro">
       <p class="lead">일반 화자로 학습한 음성 감정 모델은 감정 없이 말한 중·노년층 방언 발화의 약 1/3을 ‘화남’으로 잘못 알아들어요.</p>
       <p>원인은 지역보다 억양의 높낮이 폭(F0 범위)이에요. 말 내용(음성 인식 문장)을 함께 보면 이 오인식이 크게 줄어요.</p>
-      <p class="muted">왼쪽에서 예시를 누르거나 음성 파일을 끌어다 놓으면 두 판단을 나란히 보여줘요.</p>
+      <p class="muted">위에서 예시를 누르거나 음성 파일을 끌어다 놓으면 두 판단을 나란히 보여줘요.</p>
     </div>
 
     <div class="result" id="result" hidden>
