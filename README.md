@@ -23,7 +23,8 @@ notebooks/        Colab 노트북
   05_robustness.ipynb F0 범위 효과의 강건성 (길이·성별·지역·내용 통제 회귀, 길이 층화) (CPU)
   06_extra_analysis.ipynb 보고서용 추가 분석 (7감정 예측 분포·화남 오인식 이동·과신·클래스별 F1·층 가중치) (CPU)
   07_sota_baseline.ipynb SOTA(emotion2vec+ large, zero-shot)와 비교: 감정 test·방언 오인식·F0 회귀 (T4 GPU)
-src/              노트북 공용 파이썬 모듈 (data.py: 로딩·전처리, embed.py: 임베딩 추출, models.py: 분류기·학습·부트스트랩, sota.py: emotion2vec+ 예측·클래스 매핑)
+  08_report_extra.ipynb  보고서용 보완 분석: 방언 실제 감정 태그 문장 평가·temperature scaling·report_facts.md 생성 (T4 GPU)
+src/              노트북 공용 파이썬 모듈 (data.py: 로딩·전처리·샘플 배분, embed.py: 임베딩 추출, models.py: 분류기·학습·부트스트랩·확률 보정, sota.py: emotion2vec+ 예측·클래스 매핑)
 serving/          로컬 서빙 (FastAPI app.py, Dockerfile, k8s.yaml, README.md)
 tests/            서빙 API 테스트 (pytest)
 reports/figures/  탐색·실험 그래프
@@ -53,6 +54,7 @@ reports/figures/  탐색·실험 그래프
 8. `notebooks/05_robustness.ipynb` — **CPU 런타임**. 04의 문장 예측표로 회귀·층화 분석, `results/robustness_*.csv`·`figures/robustness_*.png`와 결론 후보 문장 출력
 9. `notebooks/06_extra_analysis.ipynb` — **CPU 런타임**. 04의 결과표(7감정 확률·test 확신도·클래스별 F1·층 가중치)로 추가 분석, `results/extra_*.csv`·`figures/extra_*.png`와 결론 후보 문장 출력
 10. `notebooks/07_sota_baseline.ipynb` — **T4 GPU 런타임**. FunASR로 emotion2vec+ large를 추가 학습 없이 실행(예측 확률은 `processed/sota_chunks/`에 청크 저장, 이어서 실행), 04·05와 같은 기준으로 감정 test·방언 오인식(화자 부트스트랩)·F0 회귀를 비교해 `results/sota_*.csv`·`figures/sota_*.png`와 결론 후보 문장 출력
+11. `notebooks/08_report_extra.ipynb` — **T4 GPU 런타임**. 방언의 감정 태그(무관 외) 문장을 지역별 최대 1,000개 뽑아 02·03과 같은 방식으로 문장 wav·임베딩을 만들고, 분류기 5종(시드별 가중치 `models/seeds/`, 없으면 04 설정으로 학습·저장)·emotion2vec+로 태그별 재현율·화남 예측 비율(화자 부트스트랩)을 계산, 모델별 temperature scaling 전후 ECE·과신 오답 비율을 비교하고, 04~07 결과와 함께 `reports/report_facts.md`·`results/report_*.csv`·`figures/report_*.png`로 정리
 
 (선택 사항) 웹 대신 AI Hub API(aihubshell)로 받으려면 00 노트북 맨 아래 섹션을 사용하세요.
 

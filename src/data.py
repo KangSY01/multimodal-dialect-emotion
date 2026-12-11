@@ -189,6 +189,16 @@ def load_emotion(csv_path, wav_dir):
     return df
 
 
+def allocate(counts, n):
+    """후보 수 {태그: 개수} → 샘플 수 {태그: 개수}. 합계 ≤ n 안에서 가능한 한 균등하게:
+    적은 태그부터 남은 몫을 균등 배분 → 적은 태그(예: 화남)는 전부, 남는 몫은 많은 태그에."""
+    q, left, order = {}, n, sorted(counts, key=counts.get)
+    for i, t in enumerate(order):
+        q[t] = min(counts[t], left // (len(order) - i))
+        left -= q[t]
+    return q
+
+
 def cer(ref, hyp):
     """문자 오류율: 공백 뺀 글자 기준 편집거리 / 정답 글자 수."""
     r, h = "".join(str(ref).split()), "".join(str(hyp).split())
@@ -249,6 +259,10 @@ if __name__ == "__main__":
     assert majority(["Angry", "sadness", "sadness", "angry", "fear"], "sadness") == ("sadness", 0.4)
     assert majority(["fear", "sadness", "sadness", "fear", "angry"], "happiness") == ("fear", 0.4)
     assert majority([None, float("nan")]) == (None, 0.0)
+
+    assert allocate({"neg": 5000, "pos": 300, "angry": 40}, 1000) == {"angry": 40, "pos": 300, "neg": 660}
+    assert allocate({"neg": 5000, "pos": 5000}, 1000) == {"neg": 500, "pos": 500}
+    assert allocate({"a": 10}, 1000) == {"a": 10} and sum(allocate({"a": 7, "b": 7, "c": 7}, 10).values()) <= 10
 
     assert cer("밥 뭇나", "밥뭇나") == 0 and cer("abcd", "abxd") == 0.25 and cer("ab", "") == 1
     print("ok")

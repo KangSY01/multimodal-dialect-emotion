@@ -135,6 +135,30 @@ def best_late_alpha(p_audio, p_text, y, grid=np.linspace(0, 1, 21)):
     return float(grid[k]), scores[k]
 
 
+def temperature_scale(P, T):
+    """확률 P (N, C) → softmax(log P / T). log P는 logit과 행마다 상수만 달라 softmax 결과가 같다
+    (late fusion처럼 확률을 섞은 출력에도 그대로 적용). argmax는 바뀌지 않는다."""
+    z = np.log(np.clip(P, 1e-12, None)) / T
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+
+def fit_temperature(P, y, bounds=(0.05, 20.0)):
+    """val 확률 P (N, C)·정답 y → NLL이 가장 작은 temperature T (log T 1차원 탐색)."""
+    from scipy.optimize import minimize_scalar
+    rows = np.arange(len(y))
+    nll = lambda logt: -np.log(np.clip(temperature_scale(P, np.exp(logt))[rows, y], 1e-12, None)).mean()
+    return float(np.exp(minimize_scalar(nll, bounds=np.log(bounds), method="bounded").x))
+
+
+def ece(P, y, n_bins=15):
+    """expected calibration error: 최대 확률을 n_bins개 등간격 구간으로 나눠 |정확도 - 평균 확신도|의 문장 수 가중 평균."""
+    conf, correct = P.max(1), P.argmax(1) == y
+    b = np.minimum((conf * n_bins).astype(int), n_bins - 1)
+    return float(sum(abs(correct[b == k].mean() - conf[b == k].mean()) * (b == k).mean()
+                     for k in range(n_bins) if (b == k).any()))
+
+
 def speaker_bootstrap(df, metrics, regions=("gs", "cc"), n_boot=1000, seed=0):
     """지역별 지표(문장 평균)와 격차(regions[0] - regions[1])의 95% CI. 화자 단위로 복원추출(화자 내 문장은 통째로).
 
@@ -202,6 +226,16 @@ if __name__ == "__main__":
     yv = np.array([0, 1, 1, 0])
     pa, pt = np.eye(2)[[0, 0, 1, 0]], np.eye(2)[[1, 0, 0, 1]]  # 음성은 3/4, 텍스트는 0/4 정답
     assert best_late_alpha(pa, pt, yv)[0] > 0.5
+
+    # 보정: 잘 보정된 확률 ECE ≈ 0, 과신(logit × 3) → T ≈ 3으로 되돌리고 ECE가 줄며 argmax는 그대로
+    z = rng.normal(0, 1.5, (20000, 4))
+    p_true = np.exp(z) / np.exp(z).sum(1, keepdims=True)
+    yc = np.array([rng.choice(4, p=p) for p in p_true])
+    over = temperature_scale(p_true, 1 / 3)
+    t_fit = fit_temperature(over, yc)
+    assert abs(t_fit - 3) < 0.3 and ece(p_true, yc) < 0.02 < ece(over, yc), (t_fit, ece(p_true, yc), ece(over, yc))
+    assert ece(temperature_scale(over, t_fit), yc) < 0.02
+    assert (temperature_scale(over, t_fit).argmax(1) == over.argmax(1)).all() and np.allclose(temperature_scale(p_true, 1), p_true)
 
     # 부트스트랩: 점추정 = 문장 평균, 격차 CI가 점추정을 포함
     df = pd.DataFrame({"region": ["gs"] * 6 + ["cc"] * 4, "speaker_id": list("aabbcc") + list("ddee"),
